@@ -21,20 +21,20 @@ import {
     speedPercentToRaw,
 } from './triones';
 
-describe('Triones BLE protocol', () => {
-    it('builds power on/off and status query commands', () => {
+void describe('Triones BLE protocol', () => {
+    void it('builds power on/off and status query commands', () => {
         assert.deepEqual([...buildPowerCommand(true)], [0xcc, 0x23, 0x33]);
         assert.deepEqual([...buildPowerCommand(false)], [0xcc, 0x24, 0x33]);
         assert.deepEqual([...buildStatusQueryCommand()], [0xef, 0x01, 0x77]);
     });
 
-    it('builds RGB and white commands with byte clamping', () => {
+    void it('builds RGB and white commands with byte clamping', () => {
         assert.deepEqual([...buildRgbCommand(255, 128, 0)], [0x56, 0xff, 0x80, 0x00, 0x00, 0xf0, 0xaa]);
         assert.deepEqual([...buildRgbCommand(300, -10, 12.6)], [0x56, 0xff, 0x00, 0x0d, 0x00, 0xf0, 0xaa]);
         assert.deepEqual([...buildWhiteCommand(252)], [0x56, 0x00, 0x00, 0x00, 0xfc, 0x0f, 0xaa]);
     });
 
-    it('builds effect commands and converts speed percent cleanly', () => {
+    void it('builds effect commands and converts speed percent cleanly', () => {
         assert.equal(speedPercentToRaw(100), 1);
         assert.equal(speedPercentToRaw(1), 31);
         assert.equal(rawSpeedToPercent(1), 100);
@@ -44,7 +44,7 @@ describe('Triones BLE protocol', () => {
         assert.deepEqual([...buildEffectCommand(0x38, 1)], [0xbb, 0x38, 0x1f, 0x44]);
     });
 
-    it('parses real hardware white-mode status notification', () => {
+    void it('parses real hardware white-mode status notification', () => {
         const raw = Buffer.from([0x66, 0x04, 0x23, 0x41, 0x20, 0x01, 0x00, 0x00, 0x00, 0xfc, 0x03, 0x99]);
         const status = parseStatusNotification(raw);
         assert.ok(status);
@@ -62,7 +62,7 @@ describe('Triones BLE protocol', () => {
         assert.equal(status.version, 3);
     });
 
-    it('parses RGB-mode and effect-mode status notifications', () => {
+    void it('parses RGB-mode and effect-mode status notifications', () => {
         const rgbRaw = Buffer.from([0x66, 0x04, 0x23, 0x41, 0x20, 0x01, 0xff, 0x00, 0x80, 0x00, 0x03, 0x99]);
         const rgbStatus = parseStatusNotification(rgbRaw);
         assert.ok(rgbStatus);
@@ -81,12 +81,12 @@ describe('Triones BLE protocol', () => {
         assert.equal(effStatus.rawSpeed, 0x10);
     });
 
-    it('rejects malformed status frames', () => {
+    void it('rejects malformed status frames', () => {
         assert.equal(parseStatusNotification(Buffer.from([0x66, 0x04, 0x23])), null);
         assert.equal(parseStatusNotification(Buffer.from([0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x99])), null);
     });
 
-    it('parses hex colors, scales RGB brightness, and normalizes MACs', () => {
+    void it('parses hex colors, scales RGB brightness, and normalizes MACs', () => {
         assert.deepEqual(parseHexColor('#ff8000'), { r: 255, g: 128, b: 0 });
         assert.deepEqual(parseHexColor('0f8'), { r: 0, g: 255, b: 136 });
         assert.equal(parseHexColor('not-a-color'), null);
@@ -109,7 +109,7 @@ describe('Triones BLE protocol', () => {
         assert.equal(isTrionesDeviceName('Stratos MAXO'), false);
     });
 
-    it('converts between RGB and HSV cleanly', () => {
+    void it('converts between RGB and HSV cleanly', () => {
         assert.deepEqual(rgbToHsv(255, 0, 0), { h: 0, s: 100, v: 100 });
         assert.deepEqual(rgbToHsv(0, 255, 0), { h: 120, s: 100, v: 100 });
         assert.deepEqual(rgbToHsv(0, 0, 255), { h: 240, s: 100, v: 100 });

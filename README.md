@@ -78,6 +78,11 @@ npm run pack:tgz
 
 ## Changelog
 
+### 0.1.2
+* Added `common.nogit` in `io-package.json` for npm-based TypeScript adapter installation.
+* Added `@iobroker/eslint-config` + Prettier linting and `.github/dependabot.yml`.
+* Expanded GitHub Actions CI matrix across Linux, Windows, and macOS (Node 22/24/26).
+
 ### 0.1.1
 * Added full Admin UI translations (11 languages) and responsive layout sizing.
 * Integrated ioBroker adapter timer/delay handling in the BlueZ client and `node:fs` imports.

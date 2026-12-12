@@ -1,10 +1,11 @@
 import * as fs from 'node:fs';
-import { MessageBus, ProxyInterface, Variant, sessionBus } from '@jellybrick/dbus-next';
+import type { MessageBus, ProxyInterface } from '@jellybrick/dbus-next';
+import { Variant, sessionBus } from '@jellybrick/dbus-next';
+import type { TrionesStatus } from '../protocol/triones';
 import {
     TRIONES_NOTIFY_CHAR_UUID,
     TRIONES_WRITE_CHAR_UUID,
     TRIONES_WRITE_SERVICE_UUID,
-    TrionesStatus,
     buildPowerCommand,
     buildStatusQueryCommand,
     isTrionesDeviceName,
@@ -137,7 +138,7 @@ export class BluezClient {
                 },
                 err => {
                     this.options.adapter.clearTimeout(timer);
-                    reject(err);
+                    reject(err instanceof Error ? err : new Error(String(err)));
                 },
             );
         });
@@ -150,16 +151,14 @@ export class BluezClient {
         const bus = sessionBus({ busAddress: `unix:path=${socketPath}` });
         (bus as NodeJS.EventEmitter).on('error', (err: unknown) => {
             if (!this.closed) {
-                this.options.logger.error(`D-Bus connection error: ${err instanceof Error ? err.message : String(err)}`);
+                this.options.logger.error(
+                    `D-Bus connection error: ${err instanceof Error ? err.message : String(err)}`,
+                );
             }
         });
         this.bus = bus;
 
-        const rootProxy = await this.withTimeout(
-            bus.getProxyObject(BLUEZ_SERVICE, '/'),
-            8000,
-            'BlueZ root proxy',
-        );
+        const rootProxy = await this.withTimeout(bus.getProxyObject(BLUEZ_SERVICE, '/'), 8000, 'BlueZ root proxy');
         this.objectManager = rootProxy.getInterface<ObjectManagerInterface>(DBUS_OBJECT_MANAGER_IFACE);
 
         const adapterProxy = await this.withTimeout(
@@ -187,7 +186,11 @@ export class BluezClient {
         if (trimmed && fs.existsSync(trimmed)) {
             return trimmed;
         }
-        const candidates = ['/run/host-dbus/system_bus_socket', '/run/dbus/system_bus_socket', '/var/run/dbus/system_bus_socket'];
+        const candidates = [
+            '/run/host-dbus/system_bus_socket',
+            '/run/dbus/system_bus_socket',
+            '/var/run/dbus/system_bus_socket',
+        ];
         for (const candidate of candidates) {
             if (fs.existsSync(candidate)) {
                 if (trimmed && trimmed !== candidate) {
@@ -224,7 +227,7 @@ export class BluezClient {
         if (!this.objectManager) {
             throw new Error('BlueZ client not initialized');
         }
-        return (await this.objectManager.GetManagedObjects()) as ManagedObjects;
+        return await this.objectManager.GetManagedObjects();
     }
 
     private async stopDiscoverySafe(): Promise<void> {
@@ -252,7 +255,9 @@ export class BluezClient {
                 Transport: new Variant('s', 'le'),
             });
         } catch (err) {
-            this.options.logger.debug(`SetDiscoveryFilter ignored: ${err instanceof Error ? err.message : String(err)}`);
+            this.options.logger.debug(
+                `SetDiscoveryFilter ignored: ${err instanceof Error ? err.message : String(err)}`,
+            );
         }
         await this.adapterIface.StartDiscovery();
     }
@@ -390,20 +395,14 @@ export class BluezClient {
         });
     }
 
-    private async waitForServicesResolved(
-        deviceProps: PropertiesInterface,
-        timeoutMs: number,
-    ): Promise<void> {
+    private async waitForServicesResolved(deviceProps: PropertiesInterface, timeoutMs: number): Promise<void> {
         const already = unwrapVariant<boolean>(await deviceProps.Get(BLUEZ_DEVICE_IFACE, 'ServicesResolved'));
         if (already) {
             return;
         }
 
         await new Promise<void>((resolve, reject) => {
-            const timer = this.options.adapter.setTimeout(() => {
-                deviceProps.off('PropertiesChanged', handler);
-                reject(new Error(`GATT services were not resolved within ${timeoutMs}ms`));
-            }, timeoutMs);
+            let timer: ioBroker.Timeout | undefined;
 
             const handler: PropertiesChangedListener = (iface, rawChanged): void => {
                 if (iface !== BLUEZ_DEVICE_IFACE || !rawChanged || typeof rawChanged !== 'object') {
@@ -412,14 +411,21 @@ export class BluezClient {
                 const changed = rawChanged as Record<string, Variant>;
                 if (changed.ServicesResolved && unwrapVariant<boolean>(changed.ServicesResolved)) {
                     this.options.adapter.clearTimeout(timer);
+                    timer = undefined;
                     deviceProps.off('PropertiesChanged', handler);
                     resolve();
                 } else if (changed.Connected && unwrapVariant<boolean>(changed.Connected) === false) {
                     this.options.adapter.clearTimeout(timer);
+                    timer = undefined;
                     deviceProps.off('PropertiesChanged', handler);
                     reject(new Error('Device disconnected before GATT services were resolved'));
                 }
             };
+
+            timer = this.options.adapter.setTimeout(() => {
+                deviceProps.off('PropertiesChanged', handler);
+                reject(new Error(`GATT services were not resolved within ${timeoutMs}ms`));
+            }, timeoutMs);
 
             deviceProps.on('PropertiesChanged', handler);
         });
@@ -448,9 +454,7 @@ export class BluezClient {
         }
 
         if (!writePath || !notifyPath) {
-            throw new Error(
-                `Expected Triones GATT characteristics (0xFFD9 / 0xFFD4) not found on ${devicePath}`,
-            );
+            throw new Error(`Expected Triones GATT characteristics (0xFFD9 / 0xFFD4) not found on ${devicePath}`);
         }
         return { writePath, notifyPath };
     }
@@ -653,7 +657,15 @@ export class BluezClient {
 
     private async readStatusFromSession(session: ActiveDeviceSession): Promise<TrionesStatus | null> {
         const statusPromise = new Promise<TrionesStatus>((resolve, reject) => {
-            const timer = this.options.adapter.setTimeout(() => {
+            let timer: ioBroker.Timeout | undefined;
+
+            const onStatus = (status: TrionesStatus): void => {
+                this.options.adapter.clearTimeout(timer);
+                timer = undefined;
+                resolve(status);
+            };
+
+            timer = this.options.adapter.setTimeout(() => {
                 const idx = session.statusWaiters.indexOf(onStatus);
                 if (idx >= 0) {
                     session.statusWaiters.splice(idx, 1);
@@ -661,10 +673,6 @@ export class BluezClient {
                 reject(new Error('Status notification timed out'));
             }, 2500);
 
-            const onStatus = (status: TrionesStatus): void => {
-                this.options.adapter.clearTimeout(timer);
-                resolve(status);
-            };
             session.statusWaiters.push(onStatus);
         });
 
@@ -693,7 +701,11 @@ export class BluezClient {
         return this.lastRssiByMac.get(session.mac) ?? null;
     }
 
-    private async executeWithRetry<T>(mac: string, actionName: string, fn: (session: ActiveDeviceSession) => Promise<T>): Promise<T> {
+    private async executeWithRetry<T>(
+        mac: string,
+        actionName: string,
+        fn: (session: ActiveDeviceSession) => Promise<T>,
+    ): Promise<T> {
         const attempts = Math.max(1, this.options.retryCount + 1);
         let lastError: unknown;
 
@@ -706,9 +718,7 @@ export class BluezClient {
             } catch (err) {
                 lastError = err;
                 const msg = err instanceof Error ? err.message : String(err);
-                this.options.logger.warn(
-                    `[${mac}] ${actionName} failed (attempt ${attempt}/${attempts}): ${msg}`,
-                );
+                this.options.logger.warn(`[${mac}] ${actionName} failed (attempt ${attempt}/${attempts}): ${msg}`);
                 await this.teardownSession(mac, true);
                 if (attempt < attempts && !this.closed) {
                     await this.options.adapter.delay(450);
@@ -757,9 +767,7 @@ export class BluezClient {
             this.executeWithRetry(mac, 'identifyLamp', async session => {
                 const initial = await this.readStatusFromSession(session);
                 const startedOn = initial?.power ?? false;
-                const sequence = startedOn
-                    ? [false, true, false, true]
-                    : [true, false, true, false];
+                const sequence = startedOn ? [false, true, false, true] : [true, false, true, false];
 
                 for (let i = 0; i < sequence.length; i++) {
                     await this.writeCharacteristic(session, buildPowerCommand(sequence[i]), true);

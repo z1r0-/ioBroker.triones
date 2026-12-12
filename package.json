@@ -1,6 +1,6 @@
 {
   "name": "iobroker.triones",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "ioBroker adapter to control Triones / HappyLighting BLE LED lamps via BlueZ D-Bus",
   "author": {
     "name": "Alexander Sajzew",
@@ -26,9 +26,6 @@
   ],
   "license": "MIT",
   "main": "build/main.js",
-  "os": [
-    "linux"
-  ],
   "engines": {
     "node": ">=22"
   },
@@ -36,8 +33,9 @@
     "clean": "node -e \"require('node:fs').rmSync('build', { recursive: true, force: true })\"",
     "build": "npm run clean && tsc",
     "watch": "tsc --watch",
+    "lint": "eslint -c eslint.config.mjs .",
     "test": "npm run test:unit && npm run test:package",
-    "test:unit": "npm run build && node --test build/**/*.test.js",
+    "test:unit": "npm run build && node --test \"build/**/*.test.js\"",
     "test:package": "mocha test/package.js --exit",
     "test:integration": "mocha test/integration.js --exit",
     "pack:tgz": "npm run build && npm pack"
@@ -47,10 +45,11 @@
     "@jellybrick/dbus-next": "^0.11.4"
   },
   "devDependencies": {
+    "@iobroker/eslint-config": "^2.3.4",
     "@iobroker/testing": "^6.3.2",
     "@iobroker/types": "^8.0.0",
     "@types/node": "^22.20.8",
-    "typescript": "^7.0.2"
+    "typescript": "~6.0.3"
   },
   "files": [
     "build/",

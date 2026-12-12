@@ -1,11 +1,9 @@
 import * as utils from '@iobroker/adapter-core';
 import { BluezClient } from './ble/bluezClient';
+import type { ColorMode, RgbColor, TrionesStatus } from './protocol/triones';
 import {
-    ColorMode,
-    RgbColor,
     TRIONES_EFFECTS,
     TRIONES_MODE_STATIC,
-    TrionesStatus,
     buildEffectCommand,
     buildPowerCommand,
     buildRgbCommand,
@@ -367,7 +365,7 @@ class TrionesAdapter extends utils.Adapter {
                 read: true,
                 write: true,
                 def: TRIONES_MODE_STATIC,
-                states: TRIONES_EFFECTS as Record<number, string>,
+                states: TRIONES_EFFECTS,
             },
             native: {},
         });
@@ -522,9 +520,7 @@ class TrionesAdapter extends utils.Adapter {
             try {
                 await this.bluez.refreshAdvertisements(macs);
             } catch (err) {
-                this.log.debug(
-                    `BLE advertisement refresh failed: ${err instanceof Error ? err.message : String(err)}`,
-                );
+                this.log.debug(`BLE advertisement refresh failed: ${err instanceof Error ? err.message : String(err)}`);
             }
             for (const lamp of this.lampsById.values()) {
                 await this.pollLamp(lamp);
@@ -571,32 +567,28 @@ class TrionesAdapter extends utils.Adapter {
             // 1. Explicit power off always wins.
             if (patch.power === false) {
                 commands = [buildPowerCommand(false)];
-            }
-            // 2. Effect mode requested
-            else if (
-                (patch.effect !== undefined && isEffectMode(patch.effect)) ||
-                patch.colorMode === 'effect'
-            ) {
+            } else if ((patch.effect !== undefined && isEffectMode(patch.effect)) || patch.colorMode === 'effect') {
+                // 2. Effect mode requested
                 const eff =
                     patch.effect !== undefined && isEffectMode(patch.effect)
                         ? patch.effect
                         : isEffectMode(lamp.effect)
                           ? lamp.effect
                           : 0x25;
-                commands = this.maybePrependPowerOn(lamp, explicitPowerOn, [
-                    buildEffectCommand(eff, lamp.effectSpeed),
-                ]);
-            }
-            // 3. Explicit hex or RGB channel update
-            else if (patch.hex !== undefined || patch.r !== undefined || patch.g !== undefined || patch.b !== undefined) {
+                commands = this.maybePrependPowerOn(lamp, explicitPowerOn, [buildEffectCommand(eff, lamp.effectSpeed)]);
+            } else if (
+                patch.hex !== undefined ||
+                patch.r !== undefined ||
+                patch.g !== undefined ||
+                patch.b !== undefined
+            ) {
+                // 3. Explicit hex or RGB channel update
                 let targetRgb: RgbColor;
                 if (patch.hex !== undefined) {
                     targetRgb = { ...patch.hex };
                 } else {
                     const base =
-                        lamp.colorMode === 'rgb'
-                            ? { r: lamp.r, g: lamp.g, b: lamp.b }
-                            : { ...lamp.lastNonZeroRgb };
+                        lamp.colorMode === 'rgb' ? { r: lamp.r, g: lamp.g, b: lamp.b } : { ...lamp.lastNonZeroRgb };
                     targetRgb = {
                         r: patch.r ?? base.r,
                         g: patch.g ?? base.g,
@@ -614,9 +606,8 @@ class TrionesAdapter extends utils.Adapter {
                         buildRgbCommand(targetRgb.r, targetRgb.g, targetRgb.b),
                     ]);
                 }
-            }
-            // 4. HSV update (HomeKit / yahka hue + saturation + optional brightness)
-            else if (patch.hue !== undefined || patch.saturation !== undefined) {
+            } else if (patch.hue !== undefined || patch.saturation !== undefined) {
+                // 4. HSV update (HomeKit / yahka hue + saturation + optional brightness)
                 const h = patch.hue ?? lamp.hue;
                 const s =
                     patch.saturation !== undefined
@@ -643,35 +634,31 @@ class TrionesAdapter extends utils.Adapter {
                     if (s > 0) {
                         lamp.lastNonZeroSaturation = s;
                     }
-                    commands = this.maybePrependPowerOn(lamp, explicitPowerOn, [
-                        buildRgbCommand(rgb.r, rgb.g, rgb.b),
-                    ]);
+                    commands = this.maybePrependPowerOn(lamp, explicitPowerOn, [buildRgbCommand(rgb.r, rgb.g, rgb.b)]);
                 }
-            }
-            // 5. Dedicated white channel update
-            else if (patch.white !== undefined) {
+            } else if (patch.white !== undefined) {
+                // 5. Dedicated white channel update
                 if (patch.white === 0) {
                     commands = [buildPowerCommand(false)];
                 } else {
                     lamp.lastNonZeroWhite = patch.white;
                     commands = this.maybePrependPowerOn(lamp, explicitPowerOn, [buildWhiteCommand(patch.white)]);
                 }
-            }
-            // 6. Explicit colorMode switch or returning from effect to static
-            else if (patch.colorMode === 'white' || patch.colorMode === 'rgb' || patch.effect === TRIONES_MODE_STATIC) {
+            } else if (
+                patch.colorMode === 'white' ||
+                patch.colorMode === 'rgb' ||
+                patch.effect === TRIONES_MODE_STATIC
+            ) {
+                // 6. Explicit colorMode switch or returning from effect to static
                 const wantRgb =
-                    patch.colorMode === 'rgb' ||
-                    (patch.colorMode === undefined && lamp.colorMode === 'rgb');
+                    patch.colorMode === 'rgb' || (patch.colorMode === undefined && lamp.colorMode === 'rgb');
                 if (wantRgb) {
                     const base =
                         lamp.lastNonZeroRgb.r || lamp.lastNonZeroRgb.g || lamp.lastNonZeroRgb.b
                             ? lamp.lastNonZeroRgb
                             : { r: 255, g: 255, b: 255 };
-                    const rgb =
-                        patch.brightness !== undefined ? scaleRgbToBrightness(base, patch.brightness) : base;
-                    commands = this.maybePrependPowerOn(lamp, explicitPowerOn, [
-                        buildRgbCommand(rgb.r, rgb.g, rgb.b),
-                    ]);
+                    const rgb = patch.brightness !== undefined ? scaleRgbToBrightness(base, patch.brightness) : base;
+                    commands = this.maybePrependPowerOn(lamp, explicitPowerOn, [buildRgbCommand(rgb.r, rgb.g, rgb.b)]);
                 } else {
                     const w =
                         patch.brightness !== undefined
@@ -682,9 +669,8 @@ class TrionesAdapter extends utils.Adapter {
                     lamp.lastNonZeroWhite = w;
                     commands = this.maybePrependPowerOn(lamp, explicitPowerOn, [buildWhiteCommand(w)]);
                 }
-            }
-            // 7. Brightness update alone (scales currently active white or RGB channel)
-            else if (patch.brightness !== undefined) {
+            } else if (patch.brightness !== undefined) {
+                // 7. Brightness update alone (scales currently active white or RGB channel)
                 if (patch.brightness === 0) {
                     commands = [buildPowerCommand(false)];
                 } else if (lamp.colorMode === 'rgb') {
@@ -698,9 +684,8 @@ class TrionesAdapter extends utils.Adapter {
                     lamp.lastNonZeroWhite = w;
                     commands = this.maybePrependPowerOn(lamp, explicitPowerOn, [buildWhiteCommand(w)]);
                 }
-            }
-            // 8. Effect speed changed on its own
-            else if (patch.effectSpeed !== undefined) {
+            } else if (patch.effectSpeed !== undefined) {
+                // 8. Effect speed changed on its own
                 if (isEffectMode(lamp.effect)) {
                     commands = this.maybePrependPowerOn(lamp, explicitPowerOn, [
                         buildEffectCommand(lamp.effect, patch.effectSpeed),
@@ -713,9 +698,8 @@ class TrionesAdapter extends utils.Adapter {
                         return;
                     }
                 }
-            }
-            // 9. Pure power on
-            else if (explicitPowerOn) {
+            } else if (explicitPowerOn) {
+                // 9. Pure power on
                 commands = [buildPowerCommand(true)];
             }
 

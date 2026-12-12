@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "triones",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "news": {
+      "0.1.2": {
+        "en": "Added common.nogit, ioBroker ESLint configuration, Dependabot updates, and cross-platform CI matrix",
+        "de": "common.nogit, ioBroker ESLint-Konfiguration, Dependabot-Updates und plattformübergreifende CI-Matrix hinzugefügt",
+        "ru": "Добавлены common.nogit, конфигурация ESLint ioBroker, обновления Dependabot и кроссплатформенная матрица CI",
+        "pt": "Adicionados common.nogit, configuração ESLint do ioBroker, atualizações do Dependabot e matriz CI multiplataforma",
+        "nl": "common.nogit, ioBroker ESLint-configuratie, Dependabot-updates en cross-platform CI-matrix toegevoegd",
+        "fr": "Ajout de common.nogit, de la configuration ESLint ioBroker, des mises à jour Dependabot et de la matrice CI multiplateforme",
+        "it": "Aggiunti common.nogit, configurazione ESLint ioBroker, aggiornamenti Dependabot e matrice CI multipiattaforma",
+        "es": "Añadidos common.nogit, configuración ESLint de ioBroker, actualizaciones de Dependabot y matriz CI multiplataforma",
+        "pl": "Dodano common.nogit, konfigurację ESLint ioBroker, aktualizacje Dependabot i wieloplatformową macierz CI",
+        "uk": "Додано common.nogit, конфігурацію ESLint ioBroker, оновлення Dependabot і кросплатформну матрицю CI",
+        "zh-cn": "添加了 common.nogit、ioBroker ESLint 配置、Dependabot 自动更新及跨平台 CI 测试矩阵"
+      },
       "0.1.1": {
         "en": "Added full Admin UI translations and responsive layout, adapter timer integration, @iobroker/testing suite, and automated CI/CD publishing",
         "de": "Vollständige Admin-UI-Übersetzungen und responsives Layout, Adapter-Timer-Integration, @iobroker/testing-Suite und automatisiertes CI/CD-Publishing hinzugefügt",
