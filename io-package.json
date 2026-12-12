@@ -82,6 +82,7 @@
     "mode": "daemon",
     "type": "lighting",
     "compact": true,
+    "nogit": true,
     "connectionType": "local",
     "dataSource": "poll",
     "messagebox": true,
