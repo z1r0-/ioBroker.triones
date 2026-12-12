@@ -1,0 +1,153 @@
+{
+  "i18n": true,
+  "type": "tabs",
+  "items": {
+    "tabLamps": {
+      "type": "panel",
+      "label": "Lamps",
+      "items": {
+        "scanInfo": {
+          "type": "staticText",
+          "text": "scanInfoText",
+          "xs": 12
+        },
+        "scanBtn": {
+          "type": "sendTo",
+          "command": "scan",
+          "label": "Scan for Triones Lamps",
+          "variant": "contained",
+          "icon": "search",
+          "jsonData": "${JSON.stringify(data)}",
+          "useNative": true,
+          "showProcess": true,
+          "xs": 12,
+          "sm": 6,
+          "md": 4
+        },
+        "devices": {
+          "type": "table",
+          "label": "Configured Lamps",
+          "newLine": true,
+          "xs": 12,
+          "uniqueColumns": ["mac"],
+          "items": [
+            {
+              "type": "checkbox",
+              "attr": "enabled",
+              "title": "Enabled",
+              "default": true,
+              "width": "10%"
+            },
+            {
+              "type": "text",
+              "attr": "name",
+              "title": "Name",
+              "width": "36%"
+            },
+            {
+              "type": "text",
+              "attr": "mac",
+              "title": "MAC Address",
+              "width": "36%"
+            },
+            {
+              "type": "sendTo",
+              "attr": "identify",
+              "title": "Identify",
+              "label": "Blink",
+              "command": "identify",
+              "jsonData": "{\"mac\": \"${data.mac}\", \"name\": \"${data.name}\"}",
+              "showProcess": true,
+              "width": "18%"
+            }
+          ]
+        }
+      }
+    },
+    "tabBluetooth": {
+      "type": "panel",
+      "label": "Bluetooth & Connection",
+      "items": {
+        "hciInterface": {
+          "type": "text",
+          "label": "Bluetooth Interface",
+          "help": "hciInterfaceHelp",
+          "default": "hci0",
+          "xs": 12,
+          "sm": 6
+        },
+        "dbusSocketPath": {
+          "type": "text",
+          "label": "BlueZ D-Bus Socket Path",
+          "help": "dbusSocketPathHelp",
+          "default": "/run/host-dbus/system_bus_socket",
+          "xs": 12,
+          "sm": 6
+        },
+        "idleDisconnectSec": {
+          "type": "number",
+          "label": "Idle Disconnect (seconds)",
+          "help": "idleDisconnectHelp",
+          "min": 0,
+          "max": 3600,
+          "default": 20,
+          "xs": 12,
+          "sm": 4
+        },
+        "pollIntervalSec": {
+          "type": "number",
+          "label": "Status Poll Interval (seconds)",
+          "help": "pollIntervalHelp",
+          "min": 0,
+          "max": 3600,
+          "default": 60,
+          "xs": 12,
+          "sm": 4
+        },
+        "scanDurationSec": {
+          "type": "number",
+          "label": "BLE Scan Duration (seconds)",
+          "min": 3,
+          "max": 30,
+          "default": 8,
+          "xs": 12,
+          "sm": 4
+        },
+        "connectTimeoutSec": {
+          "type": "number",
+          "label": "BLE Connect Timeout (seconds)",
+          "min": 3,
+          "max": 30,
+          "default": 12,
+          "xs": 12,
+          "sm": 4
+        },
+        "retryCount": {
+          "type": "number",
+          "label": "Retries on BLE Error",
+          "min": 0,
+          "max": 5,
+          "default": 2,
+          "xs": 12,
+          "sm": 4
+        },
+        "autoPowerOn": {
+          "type": "checkbox",
+          "label": "Auto Power On",
+          "help": "autoPowerOnHelp",
+          "default": true,
+          "xs": 12,
+          "sm": 6
+        },
+        "useWhiteForLowSaturation": {
+          "type": "checkbox",
+          "label": "Use White Channel for Low Saturation",
+          "help": "useWhiteForLowSaturationHelp",
+          "default": true,
+          "xs": 12,
+          "sm": 6
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,86 @@
+name: Test and Release
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build & Test (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['20', '22', '24']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run build and tests
+        run: npm test
+
+  publish:
+    name: Publish to npmjs
+    if: github.event_name == 'release' && github.event.action == 'published'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Verify release tag matches package versions
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          node -e '
+            const pkg = require("./package.json");
+            const ioPkg = require("./io-package.json");
+            const tag = (process.env.RELEASE_TAG || "").replace(/^v/, "");
+            if (!tag) {
+              console.error("Missing release tag");
+              process.exit(1);
+            }
+            if (pkg.version !== ioPkg.common.version) {
+              console.error(`Version mismatch: package.json=${pkg.version}, io-package.json=${ioPkg.common.version}`);
+              process.exit(1);
+            }
+            if (tag !== pkg.version) {
+              console.error(`Tag mismatch: release tag=${tag}, package.json=${pkg.version}`);
+              process.exit(1);
+            }
+            console.log(`Verified release version ${tag}`);
+          '
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Publish to npmjs with Trusted Publishing
+        run: npm publish --provenance --access public

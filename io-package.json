@@ -1,0 +1,98 @@
+{
+  "common": {
+    "name": "triones",
+    "version": "0.1.0",
+    "news": {
+      "0.1.0": {
+        "en": "Initial release with BlueZ D-Bus BLE control, RGBW + effect support, status readback, and Admin UI discovery",
+        "de": "Erste Version mit BlueZ D-Bus BLE-Steuerung, RGBW- und Effekt-Unterstützung, Statusrückmeldung und Admin-UI-Suche"
+      }
+    },
+    "titleLang": {
+      "en": "Triones / HappyLighting BLE",
+      "de": "Triones / HappyLighting BLE"
+    },
+    "desc": {
+      "en": "Control Triones / HappyLighting Bluetooth Low Energy RGB/RGBW LED lamps via BlueZ D-Bus",
+      "de": "Steuerung von Triones / HappyLighting Bluetooth-Low-Energy RGB/RGBW-LED-Lampen über BlueZ D-Bus"
+    },
+    "authors": [
+      "Alexander Sajzew <iobroker@5px.eu>"
+    ],
+    "keywords": [
+      "triones",
+      "happylighting",
+      "bluetooth",
+      "ble",
+      "led",
+      "lighting",
+      "rgbw"
+    ],
+    "licenseInformation": {
+      "type": "free",
+      "license": "MIT"
+    },
+    "platform": "Javascript/Node.js",
+    "icon": "triones.svg",
+    "extIcon": "https://raw.githubusercontent.com/z1r0-/ioBroker.triones/main/admin/triones.svg",
+    "enabled": true,
+    "readme": "https://github.com/z1r0-/ioBroker.triones/blob/main/README.md",
+    "loglevel": "info",
+    "tier": 2,
+    "mode": "daemon",
+    "type": "lighting",
+    "compact": true,
+    "connectionType": "local",
+    "dataSource": "poll",
+    "messagebox": true,
+    "adminUI": {
+      "config": "json"
+    },
+    "dependencies": [
+      {
+        "js-controller": ">=6.0.0"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "admin": ">=6.17.14"
+      }
+    ]
+  },
+  "native": {
+    "hciInterface": "hci0",
+    "dbusSocketPath": "/run/host-dbus/system_bus_socket",
+    "idleDisconnectSec": 20,
+    "pollIntervalSec": 60,
+    "scanDurationSec": 8,
+    "connectTimeoutSec": 12,
+    "retryCount": 2,
+    "autoPowerOn": true,
+    "useWhiteForLowSaturation": true,
+    "devices": []
+  },
+  "objects": [],
+  "instanceObjects": [
+    {
+      "_id": "info",
+      "type": "channel",
+      "common": {
+        "name": "Information"
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.connection",
+      "type": "state",
+      "common": {
+        "role": "indicator.connected",
+        "name": "BlueZ D-Bus connected",
+        "type": "boolean",
+        "read": true,
+        "write": false,
+        "def": false
+      },
+      "native": {}
+    }
+  ]
+}

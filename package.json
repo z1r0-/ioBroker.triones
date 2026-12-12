@@ -1,0 +1,63 @@
+{
+  "name": "iobroker.triones",
+  "version": "0.1.0",
+  "description": "ioBroker adapter to control Triones / HappyLighting BLE LED lamps via BlueZ D-Bus",
+  "author": {
+    "name": "Alexander Sajzew",
+    "email": "iobroker@5px.eu"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/z1r0-/ioBroker.triones.git"
+  },
+  "bugs": {
+    "url": "https://github.com/z1r0-/ioBroker.triones/issues"
+  },
+  "homepage": "https://github.com/z1r0-/ioBroker.triones#readme",
+  "keywords": [
+    "ioBroker",
+    "triones",
+    "happylighting",
+    "ble",
+    "bluetooth",
+    "led",
+    "Smart Home",
+    "home automation"
+  ],
+  "license": "MIT",
+  "main": "build/main.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('build', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc",
+    "watch": "tsc --watch",
+    "test": "npm run build && node --test build/**/*.test.js",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm test",
+    "pack:tgz": "npm run build && npm pack"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@iobroker/adapter-core": "^3.4.3",
+    "@jellybrick/dbus-next": "^0.11.4"
+  },
+  "devDependencies": {
+    "@iobroker/types": "^8.0.0",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.0.2"
+  },
+  "files": [
+    "build/",
+    "!build/**/*.test.js",
+    "!build/**/*.test.js.map",
+    "!build/**/*.test.d.ts",
+    "admin/",
+    "io-package.json",
+    "README.md",
+    "LICENSE"
+  ]
+}
