@@ -122,6 +122,7 @@ class TrionesAdapter extends utils.Adapter {
             connectTimeoutMs: connectTimeoutSec * 1000,
             retryCount,
             logger: this.log,
+            adapter: this,
         });
 
         try {

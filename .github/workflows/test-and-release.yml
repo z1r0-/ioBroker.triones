@@ -3,30 +3,61 @@ name: Test and Release
 on:
   push:
     branches:
-      - main
-  pull_request:
-  release:
-    types:
-      - published
+      - 'main'
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-**'
+  pull_request: {}
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  test:
-    name: Build & Test (Node ${{ matrix.node-version }})
+  check-and-lint:
+    name: Check & Build
+    if: contains(github.event.head_commit.message, '[skip ci]') == false
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: ['20', '22', '24']
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.x'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Test package files
+        run: npm run test:package
+
+  adapter-tests:
+    name: Adapter Tests (Node ${{ matrix.node-version }})
+    needs: check-and-lint
+    if: contains(github.event.head_commit.message, '[skip ci]') == false
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['22.x', '24.x', '26.x']
+        os: [ubuntu-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
       - name: Set up Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
@@ -34,37 +65,48 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run build and tests
-        run: npm test
+      - name: Build & run unit tests
+        run: npm run test:unit
 
-  publish:
-    name: Publish to npmjs
-    if: github.event_name == 'release' && github.event.action == 'published'
-    needs: test
+      - name: Run integration tests
+        run: npm run test:integration
+        env:
+          DEBUG: 'testing:*'
+
+  deploy:
+    name: Deploy to npmjs
+    needs: [check-and-lint, adapter-tests]
+    if: |
+      contains(github.event.head_commit.message, '[skip ci]') == false &&
+      github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       id-token: write
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '24.x'
           cache: npm
 
       - name: Verify release tag matches package versions
+        id: release
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
         run: |
           node -e '
+            const fs = require("node:fs");
             const pkg = require("./package.json");
             const ioPkg = require("./io-package.json");
-            const tag = (process.env.RELEASE_TAG || "").replace(/^v/, "");
-            if (!tag) {
+            const tag = process.env.GITHUB_REF_NAME || "";
+            const version = tag.replace(/^v/, "");
+            if (!version) {
               console.error("Missing release tag");
               process.exit(1);
             }
@@ -72,15 +114,31 @@ jobs:
               console.error(`Version mismatch: package.json=${pkg.version}, io-package.json=${ioPkg.common.version}`);
               process.exit(1);
             }
-            if (tag !== pkg.version) {
-              console.error(`Tag mismatch: release tag=${tag}, package.json=${pkg.version}`);
+            if (version !== pkg.version) {
+              console.error(`Tag mismatch: tag=${version}, package.json=${pkg.version}`);
               process.exit(1);
             }
-            console.log(`Verified release version ${tag}`);
+            const distTag = version.includes("-") ? "--tag next" : "";
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\ndist_tag=${distTag}\nprerelease=${version.includes("-")}\n`);
+            console.log(`Verified release version ${version}`);
           '
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Publish to npmjs with Trusted Publishing
-        run: npm publish --provenance --access public
+      - name: Build
+        run: npm run build
+
+      - name: Publish package to npmjs
+        run: npm publish --provenance --access public ${{ steps.release.outputs.dist_tag }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Release v${{ steps.release.outputs.version }}
+          draft: false
+          prerelease: ${{ steps.release.outputs.prerelease == 'true' }}
+          generate_release_notes: true

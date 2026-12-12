@@ -1,20 +1,60 @@
 {
   "common": {
     "name": "triones",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "news": {
+      "0.1.1": {
+        "en": "Added full Admin UI translations and responsive layout, adapter timer integration, @iobroker/testing suite, and automated CI/CD publishing",
+        "de": "Vollständige Admin-UI-Übersetzungen und responsives Layout, Adapter-Timer-Integration, @iobroker/testing-Suite und automatisiertes CI/CD-Publishing hinzugefügt",
+        "ru": "Добавлены полные переводы Admin UI и адаптивный интерфейс, интеграция таймеров адаптера, набор тестов @iobroker/testing и автоматическая публикация CI/CD",
+        "pt": "Adicionadas traduções completas da Admin UI e layout responsivo, integração de temporizadores do adaptador, suíte @iobroker/testing e publicação CI/CD automatizada",
+        "nl": "Volledige Admin UI-vertalingen en responsieve lay-out, adapter-timerintegratie, @iobroker/testing-suite en geautomatiseerde CI/CD-publicatie toegevoegd",
+        "fr": "Ajout des traductions complètes de l'Admin UI et de la mise en page responsive, intégration des timers de l'adaptateur, suite @iobroker/testing et publication CI/CD automatisée",
+        "it": "Aggiunte traduzioni complete della Admin UI e layout responsivo, integrazione timer dell'adapter, suite @iobroker/testing e pubblicazione CI/CD automatizzata",
+        "es": "Añadidas traducciones completas de Admin UI y diseño adaptable, integración de temporizadores del adaptador, suite @iobroker/testing y publicación CI/CD automatizada",
+        "pl": "Dodano pełne tłumaczenia Admin UI i responsywny układ, integrację timerów adaptera, pakiet @iobroker/testing oraz automatyczne publikowanie CI/CD",
+        "uk": "Додано повні переклади Admin UI та адаптивну верстку, інтеграцію таймерів адаптера, набір тестів @iobroker/testing та автоматичну публікацію CI/CD",
+        "zh-cn": "添加完整的管理界面多语言翻译和响应式布局、适配器定时器集成、@iobroker/testing 测试套件及自动化 CI/CD 发布"
+      },
       "0.1.0": {
         "en": "Initial release with BlueZ D-Bus BLE control, RGBW + effect support, status readback, and Admin UI discovery",
-        "de": "Erste Version mit BlueZ D-Bus BLE-Steuerung, RGBW- und Effekt-Unterstützung, Statusrückmeldung und Admin-UI-Suche"
+        "de": "Erste Version mit BlueZ D-Bus BLE-Steuerung, RGBW- und Effekt-Unterstützung, Statusrückmeldung und Admin-UI-Suche",
+        "ru": "Первый выпуск с управлением BLE через BlueZ D-Bus, поддержкой RGBW и эффектов, чтением статуса и поиском в Admin UI",
+        "pt": "Versão inicial com controle BLE via BlueZ D-Bus, suporte RGBW e efeitos, leitura de status e descoberta na Admin UI",
+        "nl": "Eerste release met BlueZ D-Bus BLE-besturing, RGBW- en effectondersteuning, statusterugkoppeling en Admin UI-detectie",
+        "fr": "Version initiale avec contrôle BLE via BlueZ D-Bus, support RGBW et effets, lecture d'état et découverte dans l'Admin UI",
+        "it": "Versione iniziale con controllo BLE via BlueZ D-Bus, supporto RGBW ed effetti, lettura stato e ricerca nella Admin UI",
+        "es": "Versión inicial con control BLE mediante BlueZ D-Bus, soporte RGBW y efectos, lectura de estado y búsqueda en Admin UI",
+        "pl": "Pierwsze wydanie ze sterowaniem BLE przez BlueZ D-Bus, obsługą RGBW i efektów, odczytem stanu i wykrywaniem w Admin UI",
+        "uk": "Перший випуск із керуванням BLE через BlueZ D-Bus, підтримкою RGBW та ефектів, зчитуванням стану та пошуком в Admin UI",
+        "zh-cn": "首次发布，支持通过 BlueZ D-Bus 进行 BLE 控制、RGBW 与灯效、状态回读及管理界面设备发现"
       }
     },
     "titleLang": {
       "en": "Triones / HappyLighting BLE",
-      "de": "Triones / HappyLighting BLE"
+      "de": "Triones / HappyLighting BLE",
+      "ru": "Triones / HappyLighting BLE",
+      "pt": "Triones / HappyLighting BLE",
+      "nl": "Triones / HappyLighting BLE",
+      "fr": "Triones / HappyLighting BLE",
+      "it": "Triones / HappyLighting BLE",
+      "es": "Triones / HappyLighting BLE",
+      "pl": "Triones / HappyLighting BLE",
+      "uk": "Triones / HappyLighting BLE",
+      "zh-cn": "Triones / HappyLighting BLE"
     },
     "desc": {
       "en": "Control Triones / HappyLighting Bluetooth Low Energy RGB/RGBW LED lamps via BlueZ D-Bus",
-      "de": "Steuerung von Triones / HappyLighting Bluetooth-Low-Energy RGB/RGBW-LED-Lampen über BlueZ D-Bus"
+      "de": "Steuerung von Triones / HappyLighting Bluetooth-Low-Energy RGB/RGBW-LED-Lampen über BlueZ D-Bus",
+      "ru": "Управление Bluetooth Low Energy RGB/RGBW LED-лампами Triones / HappyLighting через BlueZ D-Bus",
+      "pt": "Controle lâmpadas LED RGB/RGBW Bluetooth Low Energy Triones / HappyLighting via BlueZ D-Bus",
+      "nl": "Bestuur Triones / HappyLighting Bluetooth Low Energy RGB/RGBW LED-lampen via BlueZ D-Bus",
+      "fr": "Contrôlez les lampes LED RGB/RGBW Bluetooth Low Energy Triones / HappyLighting via BlueZ D-Bus",
+      "it": "Controlla lampade LED RGB/RGBW Bluetooth Low Energy Triones / HappyLighting tramite BlueZ D-Bus",
+      "es": "Controla lámparas LED RGB/RGBW Bluetooth Low Energy Triones / HappyLighting mediante BlueZ D-Bus",
+      "pl": "Steruj lampami LED RGB/RGBW Bluetooth Low Energy Triones / HappyLighting przez BlueZ D-Bus",
+      "uk": "Керуйте Bluetooth Low Energy RGB/RGBW LED-лампами Triones / HappyLighting через BlueZ D-Bus",
+      "zh-cn": "通过 BlueZ D-Bus 控制 Triones / HappyLighting 低功耗蓝牙 RGB/RGBW LED 灯具"
     },
     "authors": [
       "Alexander Sajzew <iobroker@5px.eu>"
@@ -50,12 +90,12 @@
     },
     "dependencies": [
       {
-        "js-controller": ">=6.0.0"
+        "js-controller": ">=6.0.11"
       }
     ],
     "globalDependencies": [
       {
-        "admin": ">=6.17.14"
+        "admin": ">=7.6.20"
       }
     ]
   },

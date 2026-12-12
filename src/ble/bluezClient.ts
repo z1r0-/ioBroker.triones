@@ -1,4 +1,4 @@
-import * as fs from 'fs';
+import * as fs from 'node:fs';
 import { MessageBus, ProxyInterface, Variant, sessionBus } from '@jellybrick/dbus-next';
 import {
     TRIONES_NOTIFY_CHAR_UUID,
@@ -26,6 +26,8 @@ export interface LoggerLike {
     error(msg: string): void;
 }
 
+export type TimerLike = Pick<ioBroker.Adapter, 'setTimeout' | 'clearTimeout' | 'delay'>;
+
 export interface BluezClientOptions {
     dbusSocketPath: string;
     hciInterface: string;
@@ -34,6 +36,7 @@ export interface BluezClientOptions {
     idleDisconnectMs: number;
     retryCount: number;
     logger: LoggerLike;
+    adapter: TimerLike;
 }
 
 export interface DiscoveredLamp {
@@ -87,28 +90,8 @@ interface ActiveDeviceSession {
     onNotifyPropsChanged: PropertiesChangedListener;
     onDevicePropsChanged: PropertiesChangedListener;
     statusWaiters: Array<(status: TrionesStatus) => void>;
-    idleTimer: NodeJS.Timeout | null;
+    idleTimer: ioBroker.Timeout | undefined;
     onExternalDisconnect: () => void;
-}
-
-function sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
-        promise.then(
-            value => {
-                clearTimeout(timer);
-                resolve(value);
-            },
-            err => {
-                clearTimeout(timer);
-                reject(err);
-            },
-        );
-    });
 }
 
 function macToBluezPath(adapterPath: string, mac: string): string {
@@ -141,6 +124,25 @@ export class BluezClient {
         this.adapterPath = `/org/bluez/${options.hciInterface}`;
     }
 
+    private withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+        return new Promise<T>((resolve, reject) => {
+            const timer = this.options.adapter.setTimeout(
+                () => reject(new Error(`${label} timed out after ${ms}ms`)),
+                ms,
+            );
+            promise.then(
+                value => {
+                    this.options.adapter.clearTimeout(timer);
+                    resolve(value);
+                },
+                err => {
+                    this.options.adapter.clearTimeout(timer);
+                    reject(err);
+                },
+            );
+        });
+    }
+
     public async init(): Promise<void> {
         const socketPath = this.resolveSocketPath(this.options.dbusSocketPath);
         this.options.logger.info(`Connecting to BlueZ via D-Bus socket: ${socketPath} (${this.adapterPath})`);
@@ -153,14 +155,14 @@ export class BluezClient {
         });
         this.bus = bus;
 
-        const rootProxy = await withTimeout(
+        const rootProxy = await this.withTimeout(
             bus.getProxyObject(BLUEZ_SERVICE, '/'),
             8000,
             'BlueZ root proxy',
         );
         this.objectManager = rootProxy.getInterface<ObjectManagerInterface>(DBUS_OBJECT_MANAGER_IFACE);
 
-        const adapterProxy = await withTimeout(
+        const adapterProxy = await this.withTimeout(
             bus.getProxyObject(BLUEZ_SERVICE, this.adapterPath),
             8000,
             `BlueZ adapter ${this.adapterPath}`,
@@ -233,7 +235,7 @@ export class BluezClient {
             const discovering = unwrapVariant<boolean>(await this.adapterProps.Get(BLUEZ_ADAPTER_IFACE, 'Discovering'));
             if (discovering) {
                 await this.adapterIface.StopDiscovery();
-                await sleep(200);
+                await this.options.adapter.delay(200);
             }
         } catch (err) {
             this.options.logger.debug(`StopDiscovery ignored: ${err instanceof Error ? err.message : String(err)}`);
@@ -261,7 +263,7 @@ export class BluezClient {
             this.options.logger.info(`Scanning for Triones BLE lamps for ${Math.round(scanMs / 1000)}s...`);
             await this.startLeDiscovery();
             try {
-                await sleep(scanMs);
+                await this.options.adapter.delay(scanMs);
                 const objects = await this.getManagedObjects();
                 const found: DiscoveredLamp[] = [];
                 const prefix = `${this.adapterPath}/dev_`;
@@ -331,7 +333,7 @@ export class BluezClient {
             const deadline = Date.now() + scanMs;
             try {
                 while (pending.size > 0 && Date.now() < deadline && !this.closed) {
-                    await sleep(400);
+                    await this.options.adapter.delay(400);
                     const objects = await this.getManagedObjects();
                     for (const mac of Array.from(pending)) {
                         const path = macToBluezPath(this.adapterPath, mac);
@@ -373,7 +375,7 @@ export class BluezClient {
             const deadline = Date.now() + this.options.scanDurationMs;
             try {
                 while (Date.now() < deadline && !this.closed) {
-                    await sleep(500);
+                    await this.options.adapter.delay(500);
                     const current = await this.getManagedObjects();
                     if (current[expectedPath]?.[BLUEZ_DEVICE_IFACE]) {
                         this.recordRssiFromProps(mac, current[expectedPath][BLUEZ_DEVICE_IFACE]);
@@ -398,7 +400,7 @@ export class BluezClient {
         }
 
         await new Promise<void>((resolve, reject) => {
-            const timer = setTimeout(() => {
+            const timer = this.options.adapter.setTimeout(() => {
                 deviceProps.off('PropertiesChanged', handler);
                 reject(new Error(`GATT services were not resolved within ${timeoutMs}ms`));
             }, timeoutMs);
@@ -409,11 +411,11 @@ export class BluezClient {
                 }
                 const changed = rawChanged as Record<string, Variant>;
                 if (changed.ServicesResolved && unwrapVariant<boolean>(changed.ServicesResolved)) {
-                    clearTimeout(timer);
+                    this.options.adapter.clearTimeout(timer);
                     deviceProps.off('PropertiesChanged', handler);
                     resolve();
                 } else if (changed.Connected && unwrapVariant<boolean>(changed.Connected) === false) {
-                    clearTimeout(timer);
+                    this.options.adapter.clearTimeout(timer);
                     deviceProps.off('PropertiesChanged', handler);
                     reject(new Error('Device disconnected before GATT services were resolved'));
                 }
@@ -486,7 +488,7 @@ export class BluezClient {
             const isConnected = unwrapVariant<boolean>(await props.Get(BLUEZ_DEVICE_IFACE, 'Connected'));
             if (!isConnected) {
                 this.options.logger.debug(`Connecting to ${mac}...`);
-                await withTimeout(iface.Connect(), this.options.connectTimeoutMs, `Connect ${mac}`);
+                await this.withTimeout(iface.Connect(), this.options.connectTimeoutMs, `Connect ${mac}`);
             }
             await this.waitForServicesResolved(props, this.options.connectTimeoutMs);
             return { deviceIface: iface, deviceProps: props };
@@ -511,7 +513,7 @@ export class BluezClient {
             onNotifyPropsChanged: () => undefined,
             onDevicePropsChanged: () => undefined,
             statusWaiters: [],
-            idleTimer: null,
+            idleTimer: undefined,
             onExternalDisconnect: () => {
                 void this.teardownSession(mac, false);
             },
@@ -560,7 +562,7 @@ export class BluezClient {
         try {
             const notifying = unwrapVariant<boolean>(await notifyProps.Get(BLUEZ_GATT_CHAR_IFACE, 'Notifying'));
             if (!notifying) {
-                await withTimeout(notifyCharIface.StartNotify(), 5000, `StartNotify ${mac}`);
+                await this.withTimeout(notifyCharIface.StartNotify(), 5000, `StartNotify ${mac}`);
             }
         } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
@@ -578,11 +580,11 @@ export class BluezClient {
 
     private resetIdleTimer(session: ActiveDeviceSession): void {
         if (session.idleTimer) {
-            clearTimeout(session.idleTimer);
-            session.idleTimer = null;
+            this.options.adapter.clearTimeout(session.idleTimer);
+            session.idleTimer = undefined;
         }
         if (this.options.idleDisconnectMs > 0) {
-            session.idleTimer = setTimeout(() => {
+            session.idleTimer = this.options.adapter.setTimeout(() => {
                 this.options.logger.debug(`[${session.mac}] Idle timeout reached; disconnecting`);
                 void this.enqueueDeviceOp(session.mac, () => this.teardownSession(session.mac, true));
             }, this.options.idleDisconnectMs);
@@ -597,20 +599,20 @@ export class BluezClient {
         this.sessions.delete(mac);
 
         if (session.idleTimer) {
-            clearTimeout(session.idleTimer);
-            session.idleTimer = null;
+            this.options.adapter.clearTimeout(session.idleTimer);
+            session.idleTimer = undefined;
         }
         session.notifyProps.off('PropertiesChanged', session.onNotifyPropsChanged);
         session.deviceProps.off('PropertiesChanged', session.onDevicePropsChanged);
 
         if (disconnectBle) {
             try {
-                await withTimeout(session.notifyCharIface.StopNotify(), 2000, `StopNotify ${mac}`);
+                await this.withTimeout(session.notifyCharIface.StopNotify(), 2000, `StopNotify ${mac}`);
             } catch {
                 // Ignore if already disconnected.
             }
             try {
-                await withTimeout(session.deviceIface.Disconnect(), 5000, `Disconnect ${mac}`);
+                await this.withTimeout(session.deviceIface.Disconnect(), 5000, `Disconnect ${mac}`);
             } catch (err) {
                 this.options.logger.debug(
                     `[${mac}] Disconnect ignored: ${err instanceof Error ? err.message : String(err)}`,
@@ -628,7 +630,7 @@ export class BluezClient {
         const writeType = withResponse ? 'request' : 'command';
         this.options.logger.debug(`[${session.mac}] Write 0xFFD9 (${writeType}): ${payload.toString('hex')}`);
         try {
-            await withTimeout(
+            await this.withTimeout(
                 session.writeCharIface.WriteValue(data, { type: new Variant('s', writeType) }),
                 5000,
                 `WriteValue ${session.mac}`,
@@ -637,12 +639,12 @@ export class BluezClient {
             const msg = err instanceof Error ? err.message : String(err);
             if (withResponse && msg.includes('NotSupported')) {
                 this.options.logger.debug(`[${session.mac}] Write-with-response unsupported; falling back to command`);
-                await withTimeout(
+                await this.withTimeout(
                     session.writeCharIface.WriteValue(data, { type: new Variant('s', 'command') }),
                     5000,
                     `WriteValue fallback ${session.mac}`,
                 );
-                await sleep(150);
+                await this.options.adapter.delay(150);
                 return;
             }
             throw err;
@@ -651,7 +653,7 @@ export class BluezClient {
 
     private async readStatusFromSession(session: ActiveDeviceSession): Promise<TrionesStatus | null> {
         const statusPromise = new Promise<TrionesStatus>((resolve, reject) => {
-            const timer = setTimeout(() => {
+            const timer = this.options.adapter.setTimeout(() => {
                 const idx = session.statusWaiters.indexOf(onStatus);
                 if (idx >= 0) {
                     session.statusWaiters.splice(idx, 1);
@@ -660,7 +662,7 @@ export class BluezClient {
             }, 2500);
 
             const onStatus = (status: TrionesStatus): void => {
-                clearTimeout(timer);
+                this.options.adapter.clearTimeout(timer);
                 resolve(status);
             };
             session.statusWaiters.push(onStatus);
@@ -709,7 +711,7 @@ export class BluezClient {
                 );
                 await this.teardownSession(mac, true);
                 if (attempt < attempts && !this.closed) {
-                    await sleep(450);
+                    await this.options.adapter.delay(450);
                 }
             }
         }
@@ -726,10 +728,10 @@ export class BluezClient {
                 for (let i = 0; i < commands.length; i++) {
                     await this.writeCharacteristic(session, commands[i], true);
                     if (i < commands.length - 1) {
-                        await sleep(120);
+                        await this.options.adapter.delay(120);
                     }
                 }
-                await sleep(120);
+                await this.options.adapter.delay(120);
                 const status = await this.readStatusFromSession(session);
                 const rssi = await this.readRssiFromSession(session);
                 return { status, rssi };
@@ -762,10 +764,10 @@ export class BluezClient {
                 for (let i = 0; i < sequence.length; i++) {
                     await this.writeCharacteristic(session, buildPowerCommand(sequence[i]), true);
                     if (i < sequence.length - 1) {
-                        await sleep(350);
+                        await this.options.adapter.delay(350);
                     }
                 }
-                await sleep(120);
+                await this.options.adapter.delay(120);
                 const status = await this.readStatusFromSession(session);
                 const rssi = await this.readRssiFromSession(session);
                 return { status, rssi };

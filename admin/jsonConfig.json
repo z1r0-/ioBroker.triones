@@ -9,7 +9,11 @@
         "scanInfo": {
           "type": "staticText",
           "text": "scanInfoText",
-          "xs": 12
+          "xs": 12,
+          "sm": 12,
+          "md": 12,
+          "lg": 12,
+          "xl": 12
         },
         "scanBtn": {
           "type": "sendTo",
@@ -22,13 +26,19 @@
           "showProcess": true,
           "xs": 12,
           "sm": 6,
-          "md": 4
+          "md": 4,
+          "lg": 4,
+          "xl": 3
         },
         "devices": {
           "type": "table",
           "label": "Configured Lamps",
           "newLine": true,
           "xs": 12,
+          "sm": 12,
+          "md": 12,
+          "lg": 12,
+          "xl": 12,
           "uniqueColumns": ["mac"],
           "items": [
             {
@@ -74,7 +84,10 @@
           "help": "hciInterfaceHelp",
           "default": "hci0",
           "xs": 12,
-          "sm": 6
+          "sm": 6,
+          "md": 6,
+          "lg": 6,
+          "xl": 6
         },
         "dbusSocketPath": {
           "type": "text",
@@ -82,7 +95,10 @@
           "help": "dbusSocketPathHelp",
           "default": "/run/host-dbus/system_bus_socket",
           "xs": 12,
-          "sm": 6
+          "sm": 6,
+          "md": 6,
+          "lg": 6,
+          "xl": 6
         },
         "idleDisconnectSec": {
           "type": "number",
@@ -92,7 +108,10 @@
           "max": 3600,
           "default": 20,
           "xs": 12,
-          "sm": 4
+          "sm": 4,
+          "md": 4,
+          "lg": 4,
+          "xl": 4
         },
         "pollIntervalSec": {
           "type": "number",
@@ -102,7 +121,10 @@
           "max": 3600,
           "default": 60,
           "xs": 12,
-          "sm": 4
+          "sm": 4,
+          "md": 4,
+          "lg": 4,
+          "xl": 4
         },
         "scanDurationSec": {
           "type": "number",
@@ -111,7 +133,10 @@
           "max": 30,
           "default": 8,
           "xs": 12,
-          "sm": 4
+          "sm": 4,
+          "md": 4,
+          "lg": 4,
+          "xl": 4
         },
         "connectTimeoutSec": {
           "type": "number",
@@ -120,7 +145,10 @@
           "max": 30,
           "default": 12,
           "xs": 12,
-          "sm": 4
+          "sm": 4,
+          "md": 4,
+          "lg": 4,
+          "xl": 4
         },
         "retryCount": {
           "type": "number",
@@ -129,7 +157,10 @@
           "max": 5,
           "default": 2,
           "xs": 12,
-          "sm": 4
+          "sm": 4,
+          "md": 4,
+          "lg": 4,
+          "xl": 4
         },
         "autoPowerOn": {
           "type": "checkbox",
@@ -137,7 +168,10 @@
           "help": "autoPowerOnHelp",
           "default": true,
           "xs": 12,
-          "sm": 6
+          "sm": 6,
+          "md": 6,
+          "lg": 6,
+          "xl": 6
         },
         "useWhiteForLowSaturation": {
           "type": "checkbox",
@@ -145,7 +179,10 @@
           "help": "useWhiteForLowSaturationHelp",
           "default": true,
           "xs": 12,
-          "sm": 6
+          "sm": 6,
+          "md": 6,
+          "lg": 6,
+          "xl": 6
         }
       }
     }

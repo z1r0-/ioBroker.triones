@@ -11,18 +11,6 @@ Native ioBroker adapter for **Triones / HappyLighting** Bluetooth Low Energy (BL
 * Built-in BLE lamp scanner right inside the ioBroker Admin UI.
 * Works cleanly inside Docker (`buanet/iobroker`) alongside `AVAHI=true` without `privileged: true`.
 
-## Installation
-
-### From npm
-Inside your ioBroker directory (or Docker container):
-```bash
-cd /opt/iobroker
-npm install iobroker.triones
-iobroker add triones
-```
-
-Or install `iobroker.triones` via the ioBroker Admin UI (**Adapters** -> **Install from custom URL** -> **npm** -> `iobroker.triones`).
-
 ## HomeKit (`yahka`) Mapping
 Add a `Lightbulb` service in `yahka` and map the 4 characteristics directly (no JS conversion scripts needed):
 
@@ -90,6 +78,11 @@ npm run pack:tgz
 
 ## Changelog
 
+### 0.1.1
+* Added full Admin UI translations (11 languages) and responsive layout sizing.
+* Integrated ioBroker adapter timer/delay handling in the BlueZ client and `node:fs` imports.
+* Added `@iobroker/testing` package & integration tests and automated GitHub Actions CI/CD with npm Trusted Publishing.
+
 ### 0.1.0
 * Initial release with BlueZ D-Bus BLE control, RGBW + effect support, status readback, and Admin UI discovery.
 
@@ -97,3 +90,21 @@ npm run pack:tgz
 MIT License
 
 Copyright (c) 2026 Alexander Sajzew <iobroker@5px.eu>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
